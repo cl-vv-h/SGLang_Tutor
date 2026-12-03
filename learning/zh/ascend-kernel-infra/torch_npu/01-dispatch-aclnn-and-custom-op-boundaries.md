@@ -316,6 +316,40 @@ Python torch.Tensor
 
 这就是很多 profiling、报错和 Host 代码里反复出现 $`\frac{\frac{\mathrm{workspace}}{\mathrm{executor}}}{\mathrm{stream}}`$ 三件套的根本原因。
 
+### 9.5 从 `torch.ops.custom.npu_mla_prolog_v3` 反查提供方
+
+`torch.ops.custom.npu_mla_prolog_v3` 对应 dispatcher 中的 `custom::npu_mla_prolog_v3`。`custom` 是注册者选用的命名空间。扩展可以在 Python 模块被导入时通过 `torch.library` 登记，也可以在原生扩展被载入时执行 C++ 注册代码。谁声明了 schema、谁提供 NPU 实现，分别要看对应的注册点。[PyTorch 自定义算子注册接口](https://docs.pytorch.org/docs/stable/library.html)
+
+在本仓固定快照 `e649009` 中，SGLang 的 `forward_mlaprolog()` 整理投影权重、RoPE、缓存和 `cache_index` 等参数后调用该算子。`forward()` 会先判断 ModelSlim W8A8 分支，再看是否满足 MLA prolog 分支的条件。`init_npu_backend()` 导入了 `sgl_kernel_npu` 和 `torch_npu`。该快照中能定位到调用处，未找到同名的 schema 或实现注册。部署时实际由哪个扩展提供，需要从加载的包中确认。[固定调用点与分支](https://github.com/cl-vv-h/SGLang_Tutor/blob/e64900929c04a58a0e7fb9ecf038e978f18c88d9/python/sglang/srt/hardware_backend/npu/attention/mla_preprocess.py#L431-L493) · [NPU 初始化](https://github.com/cl-vv-h/SGLang_Tutor/blob/e64900929c04a58a0e7fb9ecf038e978f18c88d9/python/sglang/srt/hardware_backend/npu/utils.py#L93-L109)
+
+对照上游 SGLang 的另一个固定版本 `9258058`，同一函数调用的是公开 API `torch_npu.npu_mla_prolog_v3(...)`。算子末尾名称相同，查找时仍要以正在运行的代码使用的完整入口为准。[上游调用](https://github.com/sgl-project/sglang/blob/92580581da6fc8542a997a00c1a8b71b03497680/python/sglang/srt/hardware_backend/npu/attention/mla_preprocess.py#L579-L583) · [TorchNPU API 文档](https://gitcode.com/Ascend/op-plugin/blob/7.3.0/docs/context/%EF%BC%88beta%EF%BC%89torch_npu-npu_mla_prolog_v3.md)
+
+在相同镜像的诊断进程中，沿用实际 worker 的初始化顺序，在各个已知的 import 或扩展加载前后分别运行下面的探针。它只读取当前进程的注册状态，无需分配 NPU 张量或执行该算子。`torch._C` 下的查询是私有诊断接口，此处按 PyTorch 2.8 源码核对。空字符串表示查询无后缀的 overload。对于有命名 overload 的算子，要改用相应的名称。[PyTorch 2.8 查询实现](https://github.com/pytorch/pytorch/blob/v2.8.0/torch/csrc/utils/python_dispatch.cpp#L507-L533)
+
+```python
+import torch
+
+name = "custom::npu_mla_prolog_v3"
+try:
+    handle = torch._C._dispatch_find_schema_or_throw(name, "")
+except RuntimeError as exc:
+    print(f"Schema lookup failed: {exc}")
+else:
+    print(handle.schema())
+    print(torch._C._dispatch_dump_table(name))
+```
+
+| 观察结果 | 下一步核对 |
+|---|---|
+| import 或 `torch.ops.load_library()` 本身就报 `lib*.so: cannot open shared object file` / `undefined symbol` | 先看该扩展的动态链接依赖和 ABI。`LD_LIBRARY_PATH` 影响进程怎样查找动态库。 |
+| 初始化成功，但查不到 schema | 顺着镜像入口和包的 `__init__.py` 找实际加载动作，再查 `TORCH_LIBRARY` / `TORCH_LIBRARY_FRAGMENT` 或 `torch.library` 的声明。 |
+| 有 schema，调用时报不支持 NPU backend | 看 dispatcher 表里的 NPU/`PrivateUse1` 项，区分具体实现、可适用的 composite 注册和通用 fallback。查到 schema 只证明对应声明已注册。 |
+| 已进入 Host 实现，但报找不到 `aclnn...` 符号、算子包或设备程序 | 看 Host wrapper 接着调用哪一条路径。若使用 CANN 自定义算子包，再核对该路径使用的 `ASCEND_CUSTOM_OPP_PATH` 等配置。该变量针对 CANN 侧产物发现，PyTorch schema 仍由进程内的注册代码建立。 |
+
+如果 schema 或实现恰在某次 import 后出现，该 import 可能间接加载了真正的扩展。用 dispatcher 表显示的注册位置和该包的依赖链继续核对，才能从“哪次导入触发”追到“哪个库提供”。[CANN 自定义算子包路径说明](https://www.hiascend.com/doc_center/source/en/CANNCommunityEdition/910/maintenref/envvar/envref_07_0147.html)
+
+设备侧代码怎样变成可加载的二进制，见 [CCE、毕昇与昇腾算子编译工具链](../03-cce-bisheng-and-kernel-toolchains.md)。
+
 ## 10. 如何判断一个热点应该改哪层
 
 | 现象 | 更可能该看哪层 | 原因 |

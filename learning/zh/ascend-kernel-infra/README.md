@@ -37,6 +37,7 @@
 |---|---|
 | [01：SGLang、sgl-kernel-npu、Triton-Ascend、Ascend C、torch_npu 的关系](./01-stack-and-relationships.md) | 先分清产品、框架、编译器、编程语言和运行时边界 |
 | [02：CANN 全栈与边界](./02-cann-stack-and-boundaries.md) | 分清 Driver/Firmware、Runtime、AscendCL、算子库、编译器、Tiling、Platform、HCCL 的职责 |
+| [03：CCE、毕昇与昇腾算子的编译执行链](./03-cce-bisheng-and-kernel-toolchains.md) | 从 `.cce`、`.asc` 和 `.aibin` 读到 SGLang 算子的构建、注册与 launch，并对照 TileLang、PyPTO 和 CANNBot-DSL |
 
 ### 1. Foundations：初学者必须先懂的硬件与并行基础
 

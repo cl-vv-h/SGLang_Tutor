@@ -4,6 +4,8 @@
 
 本章跨越 Python、Host C++、runtime 与 Device，变量类型按[代码阅读手册](./reference/code-reading-and-types.md)分层阅读。
 
+沿编译路径继续阅读时，[03 · CCE、毕昇与昇腾算子的编译执行链](./03-cce-bisheng-and-kernel-toolchains.md)用固定源码区分设备二进制的生成、Host 扩展的加载和 kernel 提交。
+
 如果这一步不弄清，后面读 `torch_npu`、Triton-Ascend、Ascend C 和 `sgl-kernel-npu` 源码时，最容易把“编译问题”“运行时问题”“通信问题”“算子库缺失问题”混成一句“CANN 出问题了”。
 
 > 前置章节：[`01-stack-and-relationships.md`](./01-stack-and-relationships.md)

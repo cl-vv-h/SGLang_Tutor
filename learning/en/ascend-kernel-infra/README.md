@@ -37,6 +37,7 @@ This track does not re-explain SGLang upper-level mechanisms like Scheduler, Rad
 |---|---|
 | [01: Relationships between SGLang, sgl-kernel-npu, Triton-Ascend, Ascend C, torch_npu](./01-stack-and-relationships.md) | Distinguish product, framework, compiler, programming language, and runtime boundaries |
 | [02: CANN Full Stack & Boundaries](./02-cann-stack-and-boundaries.md) | Distinguish responsibilities of Driver/Firmware, Runtime, AscendCL, operator libraries, compiler, Tiling, Platform, HCCL |
+| [03: CCE, BiSheng, and Ascend Kernel Toolchains](./03-cce-bisheng-and-kernel-toolchains.md) | Trace `.cce`, `.asc`, and `.aibin` through SGLang operator build, registration, and launch, and compare TileLang, PyPTO, and CANNBot-DSL |
 
 ### 1. Foundations: Hardware & Parallelism Basics for Beginners
 

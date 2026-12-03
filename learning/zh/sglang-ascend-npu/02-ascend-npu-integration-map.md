@@ -2,6 +2,8 @@
 
 本篇聚焦一个问题：**Ascend NPU 在 SGLang 里到底接入了哪些地方，这些类和函数如何从启动、初始化、请求执行、KV cache、attention、graph、分布式、PD 分离、LoRA、MoE 和量化串起来。**
 
+如果已经定位到某个 NPU 算子，可以接着读 [CCE、毕昇与昇腾算子的编译执行链](../ascend-kernel-infra/03-cce-bisheng-and-kernel-toolchains.md)，沿一个真实调用继续查共享库、PyTorch 注册、Host wrapper 和设备 kernel。
+
 读这篇时可以把普通 SGLang serving 主链路先放在脑中：
 
 ```text

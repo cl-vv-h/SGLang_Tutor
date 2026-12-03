@@ -1,5 +1,7 @@
 # 02. CANN Stack & Boundaries
 
+For the compiler path, see [03 · CCE, BiSheng, and Ascend Kernel Toolchains](./03-cce-bisheng-and-kernel-toolchains.md). It traces device binary generation, host extension loading, and kernel submission in pinned source.
+
 ## CANN Full Stack
 
 ```text
@@ -47,7 +49,8 @@
 | **Graph Compiler** | Graph-level optimization, fusion, memory planning | Individual operator correctness |
 | **HCCL** | All-reduce, all-gather, reduce-scatter, all-to-all | Application-level scheduling |
 | **Tiling API** | Compute data partitioning across AI Cores | Operator logic itself |
-| **Ascend C** | Kernel programming language + compiler | Runtime execution scheduling |
+| **Ascend C** | Kernel programming language and APIs | Runtime execution scheduling |
+| **BiSheng** | Compiles Ascend kernel code for the target device and supports host/device linking | Selecting which operator a SGLang request calls |
 | **torch_npu** | PyTorch → CANN bridge, op registration, format handling | Custom kernel implementation |
 
 ## Key Distinctions

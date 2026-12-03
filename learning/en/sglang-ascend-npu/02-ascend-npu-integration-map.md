@@ -1,5 +1,7 @@
 # 02. Ascend NPU Integration Map
 
+Once you have located an NPU operator in SGLang, follow its shared library, PyTorch registration, host wrapper, and device kernel in [CCE, BiSheng, and Ascend Kernel Toolchains](../ascend-kernel-infra/03-cce-bisheng-and-kernel-toolchains.md).
+
 ## Where NPU Branches Exist in SGLang
 
 SGLang's Ascend NPU adaptation primarily occurs at these integration points:
