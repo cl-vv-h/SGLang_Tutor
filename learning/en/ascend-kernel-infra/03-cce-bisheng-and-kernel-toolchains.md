@@ -155,6 +155,8 @@ Start with the available implementations. If a suitable operator exists, SGLang 
 | **CANNBot-DSL** | A Python operator DSL targeting Ascend 950PR/950DT and designed to support agent-assisted authoring. It exposes memory, tiling, and pipeline choices. | [CANNBot-DSL compilation process](https://cannbot-dsl.gitcode.com/zh/guide/code-generation.html) |
 | **CATLASS / DeepGEMM-Ascend** | Reuse templates or kernels. CATLASS supplies matmul operator templates. DeepGEMM-Ascend supplies matmul and other kernels, including JIT-built implementations. | [CATLASS](https://gitcode.com/cann/catlass) · [DeepGEMM-Ascend](https://github.com/deepseek-ai/DeepGEMM-Ascend) |
 
+Both tracks start with an upstream vector-add example. The [TileLang Ascend lessons](./tilelang-ascend/01-vector-add-and-tile-model.md) follow work assignment into GEMM and JIT. The [CANNBot-DSL lessons](./cannbot-dsl/01-vector-add-from-python-to-ascend-c.md) follow generated Ascend C into synchronization and quantized output projection.
+
 ### 5.1 What does CANNBot-DSL generate?
 
 In the official AI Core path, the developer writes a Python host entry point and kernel. The frontend generates IR from the argument specifications. The framework uses layout, memory placement, and the supported read/write dependencies to generate Ascend C. With supported Buffer or RingBuffer usage, it can insert synchronization based on those dependencies. BiSheng builds the device program. [CANNBot-DSL compilation process](https://cannbot-dsl.gitcode.com/zh/guide/code-generation.html)

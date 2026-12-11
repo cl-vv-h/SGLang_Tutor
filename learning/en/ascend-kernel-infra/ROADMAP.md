@@ -10,8 +10,12 @@ flowchart LR
   D --> E["Data Movement /<br/>Sync / Pipeline"]
   E --> F["Triton-Ascend<br/>01-04"]
   E --> G["Ascend C<br/>01-04"]
+  E --> TL["TileLang Ascend<br/>01-02"]
+  E --> CBD["CANNBot-DSL<br/>01-02"]
   F --> H["torch_npu / ACLNN<br/>Boundaries"]
   G --> H
+  TL --> H
+  CBD --> H
   H --> I["sgl-kernel-npu<br/>Real Source"]
   I --> J["Technology Selection<br/>+ Performance Loop"]
 ```
@@ -28,9 +32,10 @@ flowchart LR
 
 ## Learning Phases
 
-### Phase 1: Orientation (2 files)
+### Phase 1: Orientation (3 files)
 - 01-stack-and-relationships.md
 - 02-cann-stack-and-boundaries.md
+- [03-cce-bisheng-and-kernel-toolchains.md](./03-cce-bisheng-and-kernel-toolchains.md)
 
 ### Phase 2: Hardware Foundations (3 files)
 - foundations/01-kernel-first-principles.md
@@ -42,6 +47,13 @@ flowchart LR
 
 ### Phase 4: Ascend C (4 files)
 - ascend-c/01 through 04
+
+### Parallel kernel tracks (4 files)
+
+Both tracks follow Orientation 03 and the three hardware foundations.
+
+- TileLang Ascend · [Vector addition and the tile model](./tilelang-ascend/01-vector-add-and-tile-model.md) → [GEMM, pipelining, and JIT](./tilelang-ascend/02-gemm-pipeline-and-jit.md)
+- CANNBot-DSL · [Vector addition and generated Ascend C](./cannbot-dsl/01-vector-add-from-python-to-ascend-c.md) → [Buffers, synchronization, and attention output projection](./cannbot-dsl/02-buffer-sync-and-fused-operators.md)
 
 ### Phase 5: Integration Point
 - torch_npu/01-dispatch-aclnn-and-custom-op-boundaries.md
@@ -58,11 +70,12 @@ flowchart LR
 
 | Phase | Files | Estimated Time |
 |---|---|---|
-| Orientation | 2 | 2-4 hours |
+| Orientation | 3 | 3-6 hours |
 | Foundations | 3 | 4-8 hours |
 | Triton-Ascend | 5 | 8-16 hours |
 | Ascend C | 4 | 8-16 hours |
+| TileLang Ascend and CANNBot-DSL | 4 | 8-16 hours |
 | Integration | 1 | 2-4 hours |
 | Production Source | 7 | 14-28 hours |
 | Reference | 3 | Ongoing |
-| **Total** | **25** | **~40-80 hours** |
+| **Total** | **30** | **~45-95 hours** |

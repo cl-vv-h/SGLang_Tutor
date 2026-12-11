@@ -11,6 +11,8 @@
 - [`sgl-kernel-npu`](https://github.com/sgl-project/sgl-kernel-npu)：SGLang 面向 Ascend NPU 的专用 kernel 库；
 - [`Triton-Ascend`](https://github.com/triton-lang/triton-ascend)：让 Triton kernel 编译并运行在 Ascend NPU 上的语言、编译器和运行时后端；
 - [Ascend C](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/900beta1/opdevg/Ascendcopdevg/atlas_ascendc_map_10_0002.html)：CANN 提供的原生 NPU 算子编程语言与 API 体系；
+- [TileLang Ascend](./tilelang-ascend/01-vector-add-and-tile-model.md)：用 Python tile DSL 表达分块、搬运、计算和流水；
+- [CANNBot-DSL](./cannbot-dsl/01-vector-add-from-python-to-ascend-c.md)：用 Python 写 Host 和 Device，追踪缓冲区依赖及生成的 Ascend C；
 - [`torch_npu`](https://github.com/Ascend/pytorch)：PyTorch 与 Ascend NPU 之间的设备后端和算子适配层；
 - SGLang：提供真实的 LLM serving 场景、shape、layout、调度和性能目标。
 
@@ -21,7 +23,7 @@
 ```text
 从 SGLang 中发现热点或缺失算子
   -> 明确输入、输出、shape、dtype、layout 和调用频率
-  -> 判断使用 torch_npu、Triton-Ascend 还是 Ascend C
+  -> 判断复用已有算子，或为目标 NPU 选择合适的 kernel 编程路线
   -> 在 sgl-kernel-npu 中实现并暴露算子
   -> 做正确性测试、benchmark 和 profiling
   -> 接回 SGLang 并验证端到端收益
@@ -66,6 +68,20 @@
 | [Ascend C 03：Tiling、流水、同步与性能优化](./ascend-c/03-tiling-pipeline-sync-optimization.md) | 能分析多核/核内 tiling、double buffer、Cube/CV 流水和同步开销 |
 | [Ascend C 04：Platform、Tiling、Workspace 与 Host/Device 契约](./ascend-c/04-platform-tiling-and-workspace-contracts.md) | 能区分平台信息、执行计划、临时 scratch 和变体选择，并读懂真实 `op_host/*.cpp` 的 launch 路径 |
 
+### 3.1 TileLang Ascend：分块、流水与 JIT
+
+| 内容 | 学习成果 |
+|---|---|
+| [TileLang 01：向量加法与 Tile 编程](./tilelang-ascend/01-vector-add-and-tile-model.md) | 从 block ID 手算 GM 切片，读懂 UB 缓冲及 SIMT、SIMD 两种向量加法 |
+| [TileLang 02：GEMM、流水与 JIT](./tilelang-ascend/02-gemm-pipeline-and-jit.md) | 跟踪 persistent tile、K 分块、Cube 到 Vector 的交接及冷启动和热路径 |
+
+### 3.2 CANNBot-DSL：从生成源码到融合算子
+
+| 内容 | 学习成果 |
+|---|---|
+| [CANNBot-DSL 01：从 Python 向量加法到 Ascend C](./cannbot-dsl/01-vector-add-from-python-to-ascend-c.md) | 区分参数规格与运行时 Tensor，对照 UB、寄存器和生成的 `kernel.asc` |
+| [CANNBot-DSL 02：缓冲区、同步与 Attention 输出投影](./cannbot-dsl/02-buffer-sync-and-fused-operators.md) | 手算 RingBuffer 复用、两次投影的工作区形状及 17-token 尾块，跟踪量化交接与 PyTorch 注册 |
+
 ### 4. torch_npu 与 ACLNN：看懂现成算子路径
 
 | 内容 | 学习成果 |
@@ -102,7 +118,11 @@ flowchart LR
   B --> C["Ascend 硬件与存储"]
   C --> D["搬运 / 同步 / 流水"]
   D --> E["Triton-Ascend 01-04"]
+  D --> TL["TileLang Ascend 01-02"]
+  D --> CBD["CANNBot-DSL 01-02"]
   E --> F["Ascend C 01-04"]
+  TL --> G
+  CBD --> G
   F --> G["torch_npu / ACLNN 边界"]
   G --> H["sgl-kernel-npu 仓库"]
   H --> I["Triton 真实源码"]
@@ -112,6 +132,8 @@ flowchart LR
 ```
 
 第一遍建议先走完“软件栈关系 -> CANN 全栈 -> Kernel/SPMD 基础”，再进入 Triton-Ascend 和 Ascend C。这样做的原因是：先把“谁负责执行、谁负责编译、谁负责通信、谁负责切分”分清，后面的源码名词才不会混成一团。之后仍建议先学 Triton-Ascend，再学 Ascend C。Triton 用较少样板代码暴露并行算法的核心，适合建立 program/tile 直觉；Ascend C 再把编译器背后隐藏的片上存储、搬运、队列和同步展开。这个顺序是为了降低学习坡度，不代表 Triton 或 Ascend C 有固定的性能高低。
+
+学过搬运与同步后，也可从两条新路线的向量加法入手。读完各自的 01，再按选中的方向进入 02。编译产物和工具链的共同背景见 [CCE 与毕昇](./03-cce-bisheng-and-kernel-toolchains.md)。
 
 已有 Triton/CUDA 经验时，可以从“基础 02”开始；已有 Ascend C 经验时，可以更快进入 `torch_npu/01` 和 `sgl-kernel-npu/` 源码导读，但建议先过一遍软件栈关系，避免混淆 `torch.ops.*`、ACLNN 和 custom kernel 的实现归属。
 

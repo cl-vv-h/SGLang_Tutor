@@ -155,6 +155,8 @@ V_{\mathrm{pad}}=256\left\lceil\frac{1000}{256}\right\rceil=1024,\qquad
 | **CANNBot-DSL** | 面向 Ascend 950PR/950DT 的 Python 算子 DSL，也为 Agent 编写算子的场景设计。可表达内存、分块及流水。 | [CANNBot-DSL 编译过程](https://cannbot-dsl.gitcode.com/zh/guide/code-generation.html) |
 | **CATLASS / DeepGEMM-Ascend** | 复用已有模板或 kernel。CATLASS 提供矩阵乘类算子模板，DeepGEMM-Ascend 提供含 JIT 实现的矩阵乘等 kernel。 | [CATLASS](https://gitcode.com/cann/catlass) · [DeepGEMM-Ascend](https://github.com/deepseek-ai/DeepGEMM-Ascend) |
 
+两条路线都可从官方向量加法样例入手。[TileLang Ascend 系列](./tilelang-ascend/01-vector-add-and-tile-model.md)从 tile 分工读到 GEMM 和 JIT，[CANNBot-DSL 系列](./cannbot-dsl/01-vector-add-from-python-to-ascend-c.md)从生成的 Ascend C 读到缓冲区同步和量化输出投影。
+
 ### 5.1 CANNBot-DSL 具体生成什么？
 
 以官方的 AI Core 路线为例。开发者用 Python 写 Host 入口和 kernel。DSL 前端按参数规格生成 IR，框架根据布局、存储位置和支持的读写依赖生成 Ascend C。使用 Buffer 或 RingBuffer 等接口时，框架能基于其支持的依赖插入同步。最后由毕昇生成设备程序。[CANNBot-DSL 编译过程](https://cannbot-dsl.gitcode.com/zh/guide/code-generation.html)

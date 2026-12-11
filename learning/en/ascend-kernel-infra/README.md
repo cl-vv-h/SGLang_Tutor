@@ -11,6 +11,8 @@ Core learning targets:
 - [`sgl-kernel-npu`](https://github.com/sgl-project/sgl-kernel-npu): SGLang's dedicated kernel library for Ascend NPU.
 - [`Triton-Ascend`](https://github.com/triton-lang/triton-ascend): Language, compiler, and runtime backend for compiling and running Triton kernels on Ascend NPU.
 - [Ascend C](https://www.hiascend.com/document/detail/zh/CANNCommunityEdition/900beta1/opdevg/Ascendcopdevg/atlas_ascendc_map_10_0002.html): Native NPU operator programming language and API system provided by CANN.
+- [TileLang Ascend](./tilelang-ascend/01-vector-add-and-tile-model.md) uses a Python tile DSL to express tiling, data movement, computation, and pipelines.
+- [CANNBot-DSL](./cannbot-dsl/01-vector-add-from-python-to-ascend-c.md) expresses host and device code in Python and exposes buffer dependencies and generated Ascend C.
 - [`torch_npu`](https://github.com/Ascend/pytorch): Device backend and operator adaptation layer between PyTorch and Ascend NPU.
 - SGLang: Provides real LLM serving scenarios, shapes, layouts, scheduling, and performance targets.
 
@@ -21,7 +23,7 @@ Upon completion, you should be able to execute this complete workflow:
 ```text
 Discover hotspots or missing operators in SGLang
   -> Clarify inputs, outputs, shapes, dtypes, layouts, and invocation frequency
-  -> Decide between torch_npu, Triton-Ascend, or Ascend C
+  -> Select an existing operator or a kernel programming route for the target NPU
   -> Implement and expose the operator in sgl-kernel-npu
   -> Perform correctness tests, benchmarks, and profiling
   -> Integrate back into SGLang and verify end-to-end benefits
@@ -66,6 +68,20 @@ This track does not re-explain SGLang upper-level mechanisms like Scheduler, Rad
 | [Ascend C 03: Tiling, Pipeline, Sync & Performance Optimization](./ascend-c/03-tiling-pipeline-sync-optimization.md) | Analyze multi-core/intra-core tiling, double buffer, Cube/CV pipeline, and sync overhead |
 | [Ascend C 04: Platform, Tiling, Workspace & Host/Device Contracts](./ascend-c/04-platform-tiling-and-workspace-contracts.md) | Distinguish platform info, execution plans, temporary scratch, and variant selection; read real `op_host/*.cpp` launch paths |
 
+### 3.1 TileLang Ascend: Tiles, Pipelines, and JIT
+
+| Content | Learning Outcome |
+|---|---|
+| [TileLang 01: Vector Addition and the Tile Model](./tilelang-ascend/01-vector-add-and-tile-model.md) | Work out GM slices from a block ID and follow UB buffers, SIMT, and SIMD. |
+| [TileLang 02: GEMM, Pipelining, and JIT](./tilelang-ascend/02-gemm-pipeline-and-jit.md) | Follow persistent tiles, K tiling, Cube-to-Vector handoffs, and cold and warm execution. |
+
+### 3.2 CANNBot-DSL: From Generated Code to Fused Operators
+
+| Content | Learning Outcome |
+|---|---|
+| [CANNBot-DSL 01: From Python Vector Add to Ascend C](./cannbot-dsl/01-vector-add-from-python-to-ascend-c.md) | Distinguish specs from runtime tensors and compare UB, registers, and generated `kernel.asc`. |
+| [CANNBot-DSL 02: Buffers, Synchronization, and Attention Output Projection](./cannbot-dsl/02-buffer-sync-and-fused-operators.md) | Work out RingBuffer reuse, two projections' workspace shapes, a 17-token tail, quantized handoffs, and PyTorch registration. |
+
 ### 4. torch_npu & ACLNN: Understanding Existing Operator Paths
 
 | Content | Learning Outcome |
@@ -102,7 +118,11 @@ flowchart LR
   B --> C["Ascend Hardware & Memory"]
   C --> D["Data Movement / Sync / Pipeline"]
   D --> E["Triton-Ascend 01-04"]
+  D --> TL["TileLang Ascend 01-02"]
+  D --> CBD["CANNBot-DSL 01-02"]
   E --> F["Ascend C 01-04"]
+  TL --> G
+  CBD --> G
   F --> G["torch_npu / ACLNN Boundaries"]
   G --> H["sgl-kernel-npu Repository"]
   H --> I["Triton Real Source"]
@@ -112,6 +132,8 @@ flowchart LR
 ```
 
 First pass recommendation: complete "Software Stack Relationships -> CANN Full Stack -> Kernel/SPMD Basics", then enter Triton-Ascend and Ascend C. The reason: first clarify "who executes, who compiles, who communicates, who partitions", so later source code terms don't get mixed up. Still recommend learning Triton-Ascend before Ascend C. Triton exposes parallel algorithm cores with less boilerplate, ideal for building program/tile intuition; Ascend C then unfolds the on-chip storage, data movement, queues, and synchronization hidden behind the compiler. This order reduces the learning curve, not implying fixed performance ranking between Triton and Ascend C.
+
+After data movement and synchronization, you can also start with vector addition in either new track. Read its first lesson, then proceed to its second. The [CCE and BiSheng lesson](./03-cce-bisheng-and-kernel-toolchains.md) covers the shared toolchain and artifacts.
 
 If you have existing Triton/CUDA experience, start from "Foundation 02"; if you have existing Ascend C experience, you can move faster into `torch_npu/01` and `sgl-kernel-npu/` source walkthrough, but still recommend going through the software stack relationships first to avoid confusing `torch.ops.*`, ACLNN, and custom kernel implementation ownership.
 
